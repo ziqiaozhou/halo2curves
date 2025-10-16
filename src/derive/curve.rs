@@ -1,4 +1,14 @@
 #[macro_export]
+macro_rules! mul_by_3b_call {
+    ("bn256_g1", $name:ident, $input:ident) => {
+        $input.double().double().double() + $input
+    };
+    ($other:tt, $name:ident, $input:ident) => {
+        $input * $name::curve_constant_3b()
+    };
+}
+
+#[macro_export]
 macro_rules! endo {
     ($name:ident, $field:ident, $params:expr) => {
         impl CurveEndo for $name {
@@ -277,18 +287,16 @@ macro_rules! new_curve_impl {
 
             #[inline]
             fn curve_constant_3b() -> $base {
-                lazy_static::lazy_static! {
+                /*lazy_static::lazy_static! {
                     static ref CONST_3B: $base = $constant_b + $constant_b + $constant_b;
-                }
-                *CONST_3B
+                }*/
+                /*const CONST_3B: $base = $constant_b + $constant_b + $constant_b;
+                CONST_3B*/
+                $constant_b + $constant_b + $constant_b
             }
 
             fn mul_by_3b(input: &$base) -> $base {
-                if $name::CURVE_ID == "bn256_g1"{
-                    input.double().double().double() + input
-                } else {
-                    input * $name::curve_constant_3b()
-                }
+                $crate::mul_by_3b_call!($curve_id, $name, input)
             }
         }
 
@@ -381,11 +389,16 @@ macro_rules! new_curve_impl {
 
         impl subtle::ConditionallySelectable for $name {
             fn conditional_select(a: &Self, b: &Self, choice: Choice) -> Self {
-                $name {
+                if choice.unwrap_u8() == 1 {
+                    *b
+                } else {
+                    *a
+                }
+                /*$name {
                     x: $base::conditional_select(&a.x, &b.x, choice),
                     y: $base::conditional_select(&a.y, &b.y, choice),
                     z: $base::conditional_select(&a.z, &b.z, choice),
-                }
+                }*/
             }
         }
 
@@ -710,10 +723,17 @@ macro_rules! new_curve_impl {
 
         impl subtle::ConditionallySelectable for $name_affine {
             fn conditional_select(a: &Self, b: &Self, choice: Choice) -> Self {
+                if choice.unwrap_u8() == 1 {
+                    *b
+                } else {
+                    *a
+                }
+                /*
                 $name_affine {
                     x: $base::conditional_select(&a.x, &b.x, choice),
                     y: $base::conditional_select(&a.y, &b.y, choice),
                 }
+                */
             }
         }
 
@@ -1028,8 +1048,13 @@ macro_rules! new_curve_impl {
                         y: y3,
                         z: z3,
                     };
+                    if rhs.is_identity().unwrap_u8() == 1 {
+                        tmp
+                    } else {
+                        *self
+                    }
 
-                    $name::conditional_select(&tmp, self, rhs.is_identity())
+                    //$name::conditional_select(&tmp, self, rhs.is_identity())
                 } else {
                     // Algorithm 2, https://eprint.iacr.org/2015/1060.pdf
                     let t0 = self.x * rhs.x;
@@ -1072,7 +1097,12 @@ macro_rules! new_curve_impl {
                         z: z3,
                     };
 
-                    $name::conditional_select(&tmp, self, rhs.is_identity())
+                    if rhs.is_identity().unwrap_u8() == 1 {
+                        tmp
+                    } else {
+                        *self
+                    }
+                    //$name::conditional_select(&tmp, self, rhs.is_identity())
                 }
             }
         }
