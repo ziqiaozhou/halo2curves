@@ -1043,18 +1043,12 @@ macro_rules! new_curve_impl {
                     let z3 = z3 * t4;
                     let z3 = z3 + t0;
 
-                    let tmp = $name{
+                    let tmp = $name {
                         x: x3,
                         y: y3,
                         z: z3,
                     };
-                    if rhs.is_identity().unwrap_u8() == 1 {
-                        tmp
-                    } else {
-                        *self
-                    }
-
-                    //$name::conditional_select(&tmp, self, rhs.is_identity())
+                    $name::conditional_select(&tmp, self, rhs.is_identity())
                 } else {
                     // Algorithm 2, https://eprint.iacr.org/2015/1060.pdf
                     let t0 = self.x * rhs.x;
@@ -1090,19 +1084,13 @@ macro_rules! new_curve_impl {
                     let t0 = t3 * t1;
                     let z3 = t5 * z3;
                     let z3 = z3 + t0;
-
-                    let tmp = $name{
+                    let tmp = $name {
                         x: x3,
                         y: y3,
                         z: z3,
                     };
 
-                    if rhs.is_identity().unwrap_u8() == 1 {
-                        tmp
-                    } else {
-                        *self
-                    }
-                    //$name::conditional_select(&tmp, self, rhs.is_identity())
+                    $name::conditional_select(&tmp, self, rhs.is_identity())
                 }
             }
         }
