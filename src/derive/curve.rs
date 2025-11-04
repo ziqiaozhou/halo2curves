@@ -500,8 +500,11 @@ macro_rules! new_curve_impl {
                 // This is the inverse, as all z-coordinates are nonzero and the ones
                 // that are not are skipped.
                 acc = acc.invert().unwrap();
-
-                for (p, q) in p.iter().rev().zip(q.iter_mut().rev()) {
+                for i in 0..p.len() {
+                    let i = p.len() - 1 - i;
+                    let p = &p[i];
+                    let q = &mut q[i];
+                //for (p, q) in p.iter().rev().zip(q.iter_mut().rev()) {
                     let skip = p.is_identity();
 
                     // Compute tmp = 1/z
@@ -1123,7 +1126,19 @@ macro_rules! new_curve_impl {
 
             fn mul(self, other: &'b $scalar) -> Self::Output {
                 let mut acc = $name::identity();
-                for bit in other
+                let other = other.to_repr();
+
+                // Use loop instead of iterator to simplify GPU translation.
+                for i in (0..other.inner().len()) {
+                    for j in (0..8).rev() {
+                        let i = other.inner().len() - 1 - i;
+                        let byte = other[i];
+                        let bit = Choice::from((byte >> j) & 1u8);
+                        acc = acc.double();
+                        acc = $name::conditional_select(&acc, &(acc + self), bit);
+                    }
+                }
+                /*for bit in other
                     .to_repr()
                     .as_ref()
                     .iter()
@@ -1132,7 +1147,7 @@ macro_rules! new_curve_impl {
                 {
                     acc = acc.double();
                     acc = $name::conditional_select(&acc, &(acc + self), bit);
-                }
+                }*/
 
                 acc
             }
@@ -1195,11 +1210,23 @@ macro_rules! new_curve_impl {
 
             fn mul(self, other: &'b $scalar) -> Self::Output {
                 let mut acc = $name::identity();
-
+                let other = other.to_repr();
                 // This is a simple double-and-add implementation of point
                 // multiplication, moving from most significant to least
                 // significant bit of the scalar.
 
+                // Use loop instead of iterator to simplify GPU translation.
+                for i in (0..other.inner().len()) {
+                    for j in (0..8).rev() {
+                        let i = other.inner().len() - 1 - i;
+                        let byte = other[i];
+                        let bit = Choice::from((byte >> j) & 1u8);
+                        acc = acc.double();
+                        acc = $name::conditional_select(&acc, &(acc + self), bit);
+                    }
+                }
+
+                /*
                 for bit in other
                     .to_repr()
                     .as_ref()
@@ -1209,7 +1236,7 @@ macro_rules! new_curve_impl {
                 {
                     acc = acc.double();
                     acc = $name::conditional_select(&acc, &(acc + self), bit);
-                }
+                }*/
 
                 acc
             }
